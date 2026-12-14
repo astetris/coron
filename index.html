@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1c2026" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="コロン" />
+  <title>コロン</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://esm.sh/three@0.169.0"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3Dキャンバス -->
+  <div id="canvas-wrap"></div>
+
+  <!-- Firebase未設定警告 / 認証画面 -->
+  <div id="auth-screen" class="overlay-screen">
+    <div class="auth-card">
+      <div class="brand-row">
+        <img src="./icon.svg" alt="コロン" class="brand-icon" />
+        <div>
+          <h1>コロン</h1>
+          <p class="subtitle">ただ普通に暮らす、小さな日本の街</p>
+        </div>
+      </div>
+
+      <div id="config-warning" class="warn-box hidden">
+        Firebase 設定（<code>js/config.js</code>）が未入力です。Colab スクリプト先頭の <code>FIREBASE_CONFIG</code> を入力して再実行してください。
+      </div>
+
+      <div class="auth-tabs">
+        <button id="tab-login" class="tab-btn active" type="button">ログイン</button>
+        <button id="tab-signup" class="tab-btn" type="button">新規アカウント作成</button>
+      </div>
+
+      <form id="email-auth-form" class="auth-form">
+        <input id="auth-email" type="email" placeholder="メールアドレス" autocomplete="email" required />
+        <input id="auth-password" type="password" placeholder="パスワード（6文字以上）" autocomplete="current-password" minlength="6" required />
+        <button id="email-submit-btn" class="btn primary" type="submit">メールでログイン</button>
+      </form>
+
+      <div class="divider"><span>または</span></div>
+
+      <button id="google-login-btn" class="btn google-btn" type="button">Googleアカウントで続ける</button>
+      <p id="auth-error" class="error-text"></p>
+      <p class="hint-text">
+        セーブデータはすべてオンラインに自動保存されます。<br />
+        複数アカウントを作って切り替えたい場合は、メールアドレス登録またはログアウトから別アカウントで入れます。
+      </p>
+    </div>
+  </div>
+
+  <!-- 初回プロフィール作成モーダル -->
+  <div id="onboarding-modal" class="overlay-screen hidden">
+    <div class="auth-card">
+      <h2>はじめまして</h2>
+      <p class="subtitle">この街で使う名前と見た目を決めてください（あとでいつでも変更できます）</p>
+      <div class="form-group">
+        <label for="init-name">ニックネーム</label>
+        <input id="init-name" type="text" maxlength="16" placeholder="例：アステ" />
+      </div>
+      <div class="color-row">
+        <label>髪の色 <input id="init-hair" type="color" value="#242228" /></label>
+        <label>トップス <input id="init-top" type="color" value="#4c6b8a" /></label>
+        <label>ボトムス <input id="init-bottom" type="color" value="#2d3138" /></label>
+      </div>
+      <button id="init-done-btn" class="btn primary" type="button">この姿で生活を始める</button>
+    </div>
+  </div>
+
+  <!-- 通常プレイ HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="status-pill">
+        <span id="hud-time">08:00</span>
+        <span class="sep">・</span>
+        <span id="hud-weather">晴れ</span>
+        <span class="sep">・</span>
+        <span id="hud-area">住宅街・1区画</span>
+      </div>
+      <div class="hud-top-right">
+        <div id="sync-indicator" class="sync-pill" title="クラウド自動保存ステータス">
+          <span class="sync-dot"></span>
+          <span id="sync-text">同期済み</span>
+        </div>
+        <button id="btn-camera-toggle" class="icon-pill" type="button" title="視点切替 (V)">視点</button>
+        <button id="btn-phone" class="icon-pill phone-trigger" type="button" title="スマホを開く (M)">📱 スマホ</button>
+      </div>
+    </div>
+
+    <!-- 控えめなトースト -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- 模様替えモード操作バー -->
+    <div id="decorate-bar" class="decorate-bar hidden">
+      <div class="decorate-info">模様替え中：<span id="decorate-target-name">ローテーブル</span></div>
+      <div class="decorate-controls">
+        <button class="btn small" data-dec="prev" type="button">家具切替</button>
+        <button class="btn small" data-dec="up" type="button">↑</button>
+        <button class="btn small" data-dec="down" type="button">↓</button>
+        <button class="btn small" data-dec="left" type="button">←</button>
+        <button class="btn small" data-dec="right" type="button">→</button>
+        <button class="btn small" data-dec="rot" type="button">回転</button>
+        <button class="btn small primary" data-dec="done" type="button">完了</button>
+      </div>
+    </div>
+
+    <!-- インタラクトボタン -->
+    <div id="interact-wrap" class="interact-wrap hidden">
+      <button id="btn-interact" class="interact-btn" type="button">調べる</button>
+    </div>
+
+    <!-- スマホ用バーチャルジョイスティック -->
+    <div id="joy-zone" class="joy-zone">
+      <div id="joy-base" class="joy-base">
+        <div id="joy-knob" class="joy-knob"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- カメラ撮影モード専用オーバーレイ -->
+  <div id="photo-overlay" class="photo-overlay hidden">
+    <button id="btn-photo-close" class="btn small" type="button">戻る</button>
+    <button id="btn-photo-shutter" class="shutter-btn" type="button" aria-label="撮影"></button>
+  </div>
+
+  <!-- 施設モーダル（自販機・コンビニ・バイト・住民会話・バス停） -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">メニュー</h3>
+        <button id="modal-close" class="close-x" type="button">×</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ゲーム内スマートフォン UI -->
+  <div id="phone-backdrop" class="modal-backdrop hidden">
+    <div class="phone-shell">
+      <div class="phone-status">
+        <span id="phone-clock">08:00</span>
+        <span id="phone-online-count">周辺 1人</span>
+        <button id="phone-close" class="close-x" type="button">×</button>
+      </div>
+
+      <!-- ホーム画面 -->
+      <div id="phone-home" class="phone-screen">
+        <div class="phone-header-card">
+          <div id="phone-user-name" class="phone-uname">住民</div>
+          <div class="phone-money-row">
+            <span>現金 <strong id="phone-cash">¥0</strong></span>
+            <span>口座 <strong id="phone-bank">¥0</strong></span>
+          </div>
+        </div>
+        <div class="app-grid">
+          <button class="app-tile" data-app="wallet" type="button"><span>💳</span>財布・口座</button>
+          <button class="app-tile" data-app="bag" type="button"><span>🎒</span>もちもの</button>
+          <button class="app-tile" data-app="chat" type="button"><span>💬</span>チャット</button>
+          <button class="app-tile" data-app="camera" type="button"><span>📷</span>カメラ</button>
+          <button class="app-tile" data-app="map" type="button"><span>🗺️</span>マップ</button>
+          <button class="app-tile" data-app="settings" type="button"><span>⚙️</span>設定</button>
+        </div>
+      </div>
+
+      <!-- アプリ詳細画面 -->
+      <div id="phone-app-view" class="phone-screen hidden">
+        <div class="app-nav">
+          <button id="phone-back" class="btn small" type="button">← ホーム</button>
+          <strong id="phone-app-title">アプリ</strong>
+        </div>
+        <div id="phone-app-content" class="phone-app-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2段階データリセット確認モーダル -->
+  <div id="reset-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>生活データのリセット</h3>
+        <button id="reset-cancel" class="close-x" type="button">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="warn-text">
+          アカウント自体は残りますが、所持金・口座残高・持ち物・収支履歴・家具の位置・現在地がすべて初期状態に戻ります。元には戻せません。
+        </p>
+        <p>実行するには下に <strong>リセット</strong> と入力してください。</p>
+        <input id="reset-confirm-input" type="text" placeholder="リセット" />
+        <div class="btn-row">
+          <button id="reset-cancel-2" class="btn" type="button">キャンセル</button>
+          <button id="reset-execute-btn" class="btn danger" type="button" disabled>完全に初期化する</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
