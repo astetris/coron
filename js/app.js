@@ -82,6 +82,7 @@ let decorateIdx = 0;
 let activePhoneApp = null;
 let sittingSpot = null;
 let runToggle = false;
+let nitroActive = false;
 let waveUntil = 0;
 let navSpot = null;
 
@@ -744,7 +745,7 @@ function summonVehicleNearPlayer(vehicleId) {
     sx = -34;
     sz = -13.5;
   }
-  vehicles.spawnOrMove(vehicleId, col, sx, sz, Math.PI / 2);
+  vehicles.spawnOrMove(vehicleId, col, sx, sz, Math.PI / 2, p.y);
   userData.state.activeVehicleId = vehicleId;
   sound.playClick();
   showToast(`🚗 ${getVehicleSpec(vehicleId).name} を近くに呼び出しました！`);
@@ -831,6 +832,14 @@ $("btn-exit-vehicle").addEventListener("click", () => {
 });
 
 $("btn-horn").addEventListener("click", () => sound.playHorn());
+const boostBtn = $("btn-boost");
+if (boostBtn) {
+  boostBtn.addEventListener("pointerdown", () => { nitroActive = true; });
+  const offBoost = () => { nitroActive = false; };
+  boostBtn.addEventListener("pointerup", offBoost);
+  boostBtn.addEventListener("pointerleave", offBoost);
+  boostBtn.addEventListener("pointercancel", offBoost);
+}
 $("btn-run-toggle").addEventListener("click", () => {
   runToggle = !runToggle;
   $("btn-run-toggle").classList.toggle("active", runToggle);
@@ -1145,7 +1154,9 @@ function renderPhoneApp(appName) {
         const sp = CITY_SPOTS.find((x) => x.id === btn.dataset.tp);
         if (vehicles.isDriving) { vehicles.exit(playerMesh); $("drive-hud").classList.add("hidden"); }
         sittingSpot = null;
-        playerMesh.position.set(sp.x, 0.14, sp.z + (sp.id === "home" ? 0 : 4));
+        const tz = sp.z + (sp.id === "home" ? 0 : 4);
+        const ty = city.getGroundHeight(sp.x, tz, 25) + 0.14;
+        playerMesh.position.set(sp.x, ty, tz);
         closePhone();
         await persistNow();
         pushPresenceNow("idle");
@@ -1186,40 +1197,46 @@ function drawCityMiniMap() {
   if (!c) return;
   const ctx = c.getContext("2d");
   const W = c.width;
-  const toM = (v) => ((v + 400) / 800) * W;
+  const toM = (v) => ((v + 1200) / 2400) * W;
 
-  ctx.fillStyle = "#111827";
+  ctx.fillStyle = "#0d1422";
   ctx.fillRect(0, 0, W, W);
 
-  // 幅50mの大河
-  ctx.fillStyle = "#0e4f6e";
-  ctx.fillRect(0, toM(155), W, (50 / 800) * W);
+  // 東京湾（南）
+  ctx.fillStyle = "#0c4a6e";
+  ctx.fillRect(0, toM(518), W, (185 / 2400) * W);
 
-  // 幹線道路と2重環状バイパス
+  // 北の高台PA
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(toM(-95), toM(-1140), (190 / 2400) * W, (220 / 2400) * W);
+
+  // 幹線道路
   ctx.fillStyle = "#334155";
-  ctx.fillRect(0, toM(-7.5), W, (15 / 800) * W);
-  ctx.fillRect(toM(-7.5), 0, (15 / 800) * W, W);
-  ctx.strokeStyle = "#334155";
-  ctx.lineWidth = Math.max(3, (11 / 800) * W);
-  ctx.strokeRect(toM(-78), toM(-78), (156 / 800) * W, (156 / 800) * W);
-  ctx.lineWidth = Math.max(4, (14 / 800) * W);
-  ctx.strokeRect(toM(-240), toM(-240), (480 / 800) * W, (480 / 800) * W);
+  ctx.fillRect(0, toM(-8), W, Math.max(3, (16 / 2400) * W));
+  ctx.fillRect(toM(-8), 0, Math.max(3, (16 / 2400) * W), W);
 
-  // スポット
+  // 首都高スカイウェイ（シアン色でハイライト）
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(toM(-360), toM(-360), (720 / 2400) * W, (720 / 2400) * W);
+
+  // 第2環状
+  ctx.strokeStyle = "#475569";
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(toM(-240), toM(-240), (480 / 2400) * W, (480 / 2400) * W);
+
   for (const s of CITY_SPOTS) {
     ctx.fillStyle = s.color;
     ctx.beginPath();
-    ctx.arc(toM(s.x), toM(s.z), 3.6, 0, Math.PI * 2);
+    ctx.arc(toM(s.x), toM(s.z), 3.4, 0, Math.PI * 2);
     ctx.fill();
   }
-  // 他プレイヤー
   ctx.fillStyle = "#4ade80";
   for (const r of remoteList) {
     ctx.beginPath();
-    ctx.arc(toM(r.position?.x || 0), toM(r.position?.z || 0), 4.2, 0, Math.PI * 2);
+    ctx.arc(toM(r.position?.x || 0), toM(r.position?.z || 0), 4.0, 0, Math.PI * 2);
     ctx.fill();
   }
-  // 自分
   ctx.fillStyle = "#ffffff";
   ctx.beginPath();
   ctx.arc(toM(playerMesh.position.x), toM(playerMesh.position.z), 5.0, 0, Math.PI * 2);
@@ -1514,7 +1531,8 @@ function loop(now) {
     if (keys["KeyD"] || keys["ArrowRight"]) mx += 1;
 
     if (vehicles.isDriving) {
-      const { speedKmh } = vehicles.updateDriving(-mz, mx, dt, playerMesh);
+      const boostNow = nitroActive || Boolean(keys["ShiftLeft"] || keys["ShiftRight"]);
+      const { speedKmh } = vehicles.updateDriving(-mz, mx, dt, playerMesh, boostNow);
       $("speed-val").textContent = speedKmh;
       animMode = "drive";
       isMoving = speedKmh > 1;
@@ -1533,9 +1551,11 @@ function loop(now) {
         const wx = (nx * cosY + nz * sinY) * speed * dt;
         const wz = (-nx * sinY + nz * cosY) * speed * dt;
 
-        if (!city.collidesAt(playerMesh.position.x + wx, playerMesh.position.z)) playerMesh.position.x += wx;
-        if (!city.collidesAt(playerMesh.position.x, playerMesh.position.z + wz)) playerMesh.position.z += wz;
-        playerMesh.position.y = 0;
+        const curY = playerMesh.position.y;
+        if (!city.collidesAt(playerMesh.position.x + wx, playerMesh.position.z, 0.36, curY)) playerMesh.position.x += wx;
+        if (!city.collidesAt(playerMesh.position.x, playerMesh.position.z + wz, 0.36, curY)) playerMesh.position.z += wz;
+        const targetGY = city.getGroundHeight(playerMesh.position.x, playerMesh.position.z, curY);
+        playerMesh.position.y += (targetGY - playerMesh.position.y) * Math.min(1, dt * 16);
         playerMesh.rotation.y = Math.atan2(wx, wz);
 
         isMoving = true;
@@ -1549,6 +1569,7 @@ function loop(now) {
       }
 
       // インタラクト＆車両乗車ボタン表示
+      if (Math.abs(gfx.camera.fov - 62) > 0.1) { gfx.camera.fov += (62 - gfx.camera.fov) * Math.min(1, dt * 6); gfx.camera.updateProjectionMatrix(); }
       const near = city.getNearestInteractable(playerMesh.position);
       if (near && !decorateMode) {
         $("btn-interact").textContent = near.label;

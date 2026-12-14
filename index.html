@@ -8,14 +8,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="コロン" />
   <title>コロン</title>
-  <link rel="manifest" href="./manifest.json?v=20261214153334" />
+  <link rel="manifest" href="./manifest.json?v=20261214233603" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./css/style.css?v=20261214153334" />
+  <link rel="stylesheet" href="./css/style.css?v=20261214233603" />
   <script type="importmap">
     {
       "imports": {
-        "three": "https://esm.sh/three@0.169.0"
+        "three": "https://esm.sh/three@0.169.0",
+        "three/addons/": "https://esm.sh/three@0.169.0/examples/jsm/"
       }
     }
   </script>
@@ -41,7 +42,7 @@
       <div id="secret-title-tap" class="brand-row" title="コロン">
         <img src="./icon.svg" alt="コロン" class="brand-icon" />
         <div>
-          <h1>コロン <span class="ver-chip">v2.0</span></h1>
+          <h1>コロン <span class="ver-chip">v3.0</span></h1>
           <p class="subtitle">リアルタイム現代日本・オープンワールド生活</p>
         </div>
       </div>
@@ -143,6 +144,7 @@
         <small>km/h</small>
       </div>
       <div class="drive-actions">
+        <button id="btn-boost" class="icon-pill" style="background:linear-gradient(135deg,#ec4899,#38bdf8);border:none;" type="button">🔥 ニトロ</button>
         <button id="btn-horn" class="icon-pill" type="button">📣 クラクション</button>
         <button id="btn-exit-vehicle" class="icon-pill danger-pill" type="button">降りる (F)</button>
       </div>
@@ -263,6 +265,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=20261214153334"></script>
+  <script type="module" src="./js/app.js?v=20261214233603"></script>
 </body>
 </html>

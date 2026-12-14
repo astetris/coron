@@ -1,5 +1,5 @@
-export const APP_VERSION = "2.0.0";
-export const BUILD_TAG = "20261214151220";
+export const APP_VERSION = "3.0.0";
+export const BUILD_TAG = "20261214233407";
 export const ADMIN_PASSCODE = "coron2026";
 export const AREA_ID = "city_main_01";
 
@@ -24,7 +24,7 @@ export function isFirebaseConfigured() {
 
 export const DEFAULT_WORLD_CONFIG = {
   weatherOverride: "auto",
-  timeOverrideHour: null, // null = 完全リアルタイム（現在時刻）
+  timeOverrideHour: null,
   payMultiplier: 1.0,
   shopDiscount: 1.0,
   announcement: "",
