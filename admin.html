@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>コロン 管理コンソール</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #0b0f17;
+      color: #e5edf7;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+      padding: 16px;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #141b28; border: 1px solid rgba(125, 211, 252, 0.2); border-radius: 16px; padding: 14px 18px;
+    }
+    .topbar h1 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; }
+    .badge { background: rgba(56,189,248,0.18); color: #7dd3fc; font-size: 0.72rem; padding: 3px 8px; border-radius: 999px; }
+    .card {
+      background: #131926; border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .card h2 { margin: 0; font-size: 0.98rem; color: #93c5fd; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, select {
+      background: #0b1019; border: 1px solid rgba(255,255,255,0.16); color: #fff;
+      padding: 10px 12px; border-radius: 10px; font-size: 0.9rem; width: 100%;
+    }
+    .btn {
+      border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.08); color: #fff;
+      padding: 9px 14px; border-radius: 10px; cursor: pointer; font-size: 0.85rem; text-decoration: none;
+    }
+    .btn.primary { background: #2563eb; border-color: #2563eb; font-weight: 600; }
+    .btn.ok { background: #059669; border-color: #059669; font-weight: 600; }
+    .btn.danger { background: #dc2626; border-color: #dc2626; font-weight: 600; }
+    .list-item {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 11px 13px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .muted { color: #8c9bb0; font-size: 0.8rem; }
+    .hidden { display: none !important; }
+    #admin-toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; border: 1px solid #38bdf8; color: #fff; padding: 10px 18px;
+      border-radius: 999px; font-size: 0.86rem; z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <h1>🛠️ コロン 管理コンソール <span class="badge">ADMIN</span></h1>
+      <a class="btn" href="./index.html">ゲームへ戻る</a>
+    </div>
+
+    <!-- ログイン & パスコード認証 -->
+    <div id="gate-card" class="card">
+      <h2>管理者ロック解除</h2>
+      <div id="auth-status" class="muted">ログイン状態を確認中...</div>
+      <div class="row">
+        <button id="admin-google-btn" class="btn primary hidden" type="button">Googleアカウントでログイン</button>
+      </div>
+      <div id="pass-wrap" class="row hidden">
+        <input id="admin-pass-input" type="password" placeholder="管理者パスコードを入力" />
+        <button id="admin-unlock-btn" class="btn ok" type="button">管理画面を開く</button>
+      </div>
+      <div class="muted">※ Firestoreルールに自分のメールアドレス（または admins コレクション）を登録しておくと、全ユーザー操作とワールド設定が反映されます。</div>
+    </div>
+
+    <!-- 管理本体 -->
+    <div id="admin-main" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+      <!-- 1. ワールド全体制御 -->
+      <div class="card">
+        <h2>🌐 ワールド全体コントロール（全プレイヤーへリアルタイム反映）</h2>
+        <div class="grid-2">
+          <label class="muted">時刻モード（デフォルトはリアルタイム）
+            <select id="wc-time">
+              <option value="realtime">完全リアルタイム（日本時間）</option>
+              <option value="7">テスト固定：朝 07:00</option>
+              <option value="13">テスト固定：昼 13:00</option>
+              <option value="17.5">テスト固定：夕焼け 17:30</option>
+              <option value="22.5">テスト固定：ネオン深夜 22:30</option>
+            </select>
+          </label>
+          <label class="muted">天気コントロール
+            <select id="wc-weather">
+              <option value="auto">自動変化</option>
+              <option value="晴れ">快晴</option>
+              <option value="曇り">曇り</option>
+              <option value="小雨">小雨</option>
+              <option value="ネオン夜雨">ネオン雨（路面反射強）</option>
+            </select>
+          </label>
+          <label class="muted">バイト・給料倍率
+            <select id="wc-pay">
+              <option value="1">1.0倍（通常）</option>
+              <option value="1.5">1.5倍</option>
+              <option value="2">2.0倍（フィーバー）</option>
+              <option value="5">5.0倍（テスト）</option>
+            </select>
+          </label>
+          <label class="muted">店舗セール割引
+            <select id="wc-discount">
+              <option value="1">通常価格</option>
+              <option value="0.8">20% OFF</option>
+              <option value="0.5">半額セール</option>
+            </select>
+          </label>
+        </div>
+        <label class="muted">全体ニューステロップ（空欄で非表示）
+          <input id="wc-announce" type="text" placeholder="例：今夜は駅前でイベント開催中！給料2倍！" />
+        </label>
+        <div class="row">
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.86rem;">
+            <input id="wc-maint" type="checkbox" style="width:auto;" /> メンテナンスモードON
+          </label>
+          <button id="wc-save-btn" class="btn primary" type="button">ワールド設定を即時反映</button>
+        </div>
+      </div>
+
+      <!-- 2. プレイヤー管理 -->
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>👥 登録プレイヤー管理</h2>
+          <button id="reload-users-btn" class="btn" type="button">一覧を再読み込み</button>
+        </div>
+        <div id="users-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+
+      <!-- 3. チャット監視 -->
+      <div class="card">
+        <h2>💬 エリアチャット監視・削除</h2>
+        <div id="admin-chat-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="admin-toast" class="hidden"></div>
+  <script type="module" src="./js/admin.js"></script>
+</body>
+</html>

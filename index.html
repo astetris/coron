@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#1c2026" />
+  <meta name="theme-color" content="#0f141e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="コロン" />
   <title>コロン</title>
-  <link rel="manifest" href="./manifest.json" />
+  <link rel="manifest" href="./manifest.json?v=20261214151220" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="stylesheet" href="./css/style.css?v=20261214151220" />
   <script type="importmap">
     {
       "imports": {
@@ -21,22 +21,33 @@
   </script>
 </head>
 <body>
-  <!-- 3Dキャンバス -->
   <div id="canvas-wrap"></div>
 
-  <!-- Firebase未設定警告 / 認証画面 -->
+  <!-- 全体ニューステロップ（管理画面からリアルタイム配信） -->
+  <div id="world-banner" class="world-banner hidden"></div>
+
+  <!-- メンテナンス遮断オーバーレイ -->
+  <div id="maint-screen" class="overlay-screen hidden" style="z-index:60;">
+    <div class="auth-card" style="text-align:center;">
+      <h2>🛠️ メンテナンス中</h2>
+      <p class="subtitle">現在、街の調整を行っています。しばらくお待ちください。</p>
+      <a class="btn small" href="./admin.html" style="display:inline-block;margin-top:14px;text-decoration:none;">管理者ページへ</a>
+    </div>
+  </div>
+
+  <!-- ログイン・アカウント選択画面 -->
   <div id="auth-screen" class="overlay-screen">
     <div class="auth-card">
-      <div class="brand-row">
+      <div id="secret-title-tap" class="brand-row" title="コロン">
         <img src="./icon.svg" alt="コロン" class="brand-icon" />
         <div>
-          <h1>コロン</h1>
-          <p class="subtitle">ただ普通に暮らす、小さな日本の街</p>
+          <h1>コロン <span class="ver-chip">v2.0</span></h1>
+          <p class="subtitle">リアルタイム現代日本・オープンワールド生活</p>
         </div>
       </div>
 
       <div id="config-warning" class="warn-box hidden">
-        Firebase 設定（<code>js/config.js</code>）が未入力です。Colab スクリプト先頭の <code>FIREBASE_CONFIG</code> を入力して再実行してください。
+        Firebase 設定（<code>js/config.js</code>）が未入力です。
       </div>
 
       <div class="auth-tabs">
@@ -55,56 +66,98 @@
       <button id="google-login-btn" class="btn google-btn" type="button">Googleアカウントで続ける</button>
       <p id="auth-error" class="error-text"></p>
       <p class="hint-text">
-        セーブデータはすべてオンラインに自動保存されます。<br />
-        複数アカウントを作って切り替えたい場合は、メールアドレス登録またはログアウトから別アカウントで入れます。
+        セーブデータ不要・常時オンライン自動保存。<br />
+        別アカウント作成や切替もここからいつでも行えます。
       </p>
     </div>
   </div>
 
-  <!-- 初回プロフィール作成モーダル -->
+  <!-- 初回アバター・プロフィール作成 -->
   <div id="onboarding-modal" class="overlay-screen hidden">
     <div class="auth-card">
-      <h2>はじめまして</h2>
-      <p class="subtitle">この街で使う名前と見た目を決めてください（あとでいつでも変更できます）</p>
+      <h2>コロン・シティへようこそ</h2>
+      <p class="subtitle">街で暮らすあなたの姿を決めてください（あとでSTYLE LABやクローゼットで変更可）</p>
       <div class="form-group">
         <label for="init-name">ニックネーム</label>
         <input id="init-name" type="text" maxlength="16" placeholder="例：アステ" />
       </div>
+      <div class="form-group">
+        <label for="init-hair-style">髪型</label>
+        <select id="init-hair-style">
+          <option value="medium">ナチュラルミディアム</option>
+          <option value="short">爽やかショート</option>
+          <option value="long">さらさらロング</option>
+        </select>
+      </div>
       <div class="color-row">
-        <label>髪の色 <input id="init-hair" type="color" value="#242228" /></label>
-        <label>トップス <input id="init-top" type="color" value="#4c6b8a" /></label>
-        <label>ボトムス <input id="init-bottom" type="color" value="#2d3138" /></label>
+        <label>髪の色 <input id="init-hair" type="color" value="#1f1d28" /></label>
+        <label>トップス <input id="init-top" type="color" value="#3b5998" /></label>
+        <label>ボトムス <input id="init-bottom" type="color" value="#232833" /></label>
+        <label>瞳の色 <input id="init-eye" type="color" value="#38bdf8" /></label>
       </div>
       <button id="init-done-btn" class="btn primary" type="button">この姿で生活を始める</button>
     </div>
   </div>
 
-  <!-- 通常プレイ HUD -->
+  <!-- メイン HUD -->
   <div id="hud" class="hidden">
     <div class="hud-top">
-      <div class="status-pill">
-        <span id="hud-time">08:00</span>
-        <span class="sep">・</span>
-        <span id="hud-weather">晴れ</span>
-        <span class="sep">・</span>
-        <span id="hud-area">住宅街・1区画</span>
+      <div class="status-group">
+        <div class="status-pill">
+          <span id="hud-time">00:00</span>
+          <span class="sep">・</span>
+          <span id="hud-weather">晴れ</span>
+          <span class="sep">・</span>
+          <span id="hud-area">コロン・シティ</span>
+          <span id="hud-fps" class="fps-tag hidden">60fps</span>
+        </div>
+        <div class="mini-bars">
+          <span class="bar-chip">🍙 <span id="hud-hunger">85</span>%</span>
+          <span class="bar-chip">✨ <span id="hud-mood">90</span>%</span>
+          <span class="bar-chip money-chip">¥<span id="hud-money">0</span></span>
+        </div>
       </div>
+
       <div class="hud-top-right">
-        <div id="sync-indicator" class="sync-pill" title="クラウド自動保存ステータス">
+        <div id="sync-indicator" class="sync-pill" title="オンライン自動保存">
           <span class="sync-dot"></span>
           <span id="sync-text">同期済み</span>
         </div>
-        <button id="btn-camera-toggle" class="icon-pill" type="button" title="視点切替 (V)">視点</button>
+        <button id="btn-camera-toggle" class="icon-pill" type="button" title="一人称／三人称切替 (V)">👁️ 三人称</button>
         <button id="btn-phone" class="icon-pill phone-trigger" type="button" title="スマホを開く (M)">📱 スマホ</button>
       </div>
     </div>
 
-    <!-- 控えめなトースト -->
+    <!-- 進行中のジョブ／ナビ表示 -->
+    <div id="job-banner" class="job-banner hidden">
+      <span id="job-banner-text">配達先：駅前カフェ（残り 45m）</span>
+      <button id="btn-job-cancel" class="close-mini" type="button">中止</button>
+    </div>
+
     <div id="toast" class="toast hidden"></div>
 
-    <!-- 模様替えモード操作バー -->
+    <!-- 運転中スピードメーター＆操作ボタン -->
+    <div id="drive-hud" class="drive-hud hidden">
+      <div class="speed-box">
+        <span id="speed-val">0</span>
+        <small>km/h</small>
+      </div>
+      <div class="drive-actions">
+        <button id="btn-horn" class="icon-pill" type="button">📣 クラクション</button>
+        <button id="btn-exit-vehicle" class="icon-pill danger-pill" type="button">降りる (F)</button>
+      </div>
+    </div>
+
+    <!-- 右下クイックアクション（走る・手を振る・車に乗る） -->
+    <div id="quick-actions" class="quick-actions">
+      <button id="btn-board-vehicle" class="round-btn accent hidden" type="button">🚗<small>乗る</small></button>
+      <button id="btn-run-toggle" class="round-btn" type="button">🏃<small>走る</small></button>
+      <button id="btn-emote-wave" class="round-btn" type="button">👋<small>挨拶</small></button>
+    </div>
+
+    <!-- 模様替えバー -->
     <div id="decorate-bar" class="decorate-bar hidden">
-      <div class="decorate-info">模様替え中：<span id="decorate-target-name">ローテーブル</span></div>
+      <div class="decorate-info">模様替え中：<span id="decorate-target-name">家具</span></div>
       <div class="decorate-controls">
         <button class="btn small" data-dec="prev" type="button">家具切替</button>
         <button class="btn small" data-dec="up" type="button">↑</button>
@@ -121,7 +174,7 @@
       <button id="btn-interact" class="interact-btn" type="button">調べる</button>
     </div>
 
-    <!-- スマホ用バーチャルジョイスティック -->
+    <!-- バーチャルジョイスティック -->
     <div id="joy-zone" class="joy-zone">
       <div id="joy-base" class="joy-base">
         <div id="joy-knob" class="joy-knob"></div>
@@ -129,13 +182,13 @@
     </div>
   </div>
 
-  <!-- カメラ撮影モード専用オーバーレイ -->
+  <!-- カメラ撮影モード -->
   <div id="photo-overlay" class="photo-overlay hidden">
     <button id="btn-photo-close" class="btn small" type="button">戻る</button>
     <button id="btn-photo-shutter" class="shutter-btn" type="button" aria-label="撮影"></button>
   </div>
 
-  <!-- 施設モーダル（自販機・コンビニ・バイト・住民会話・バス停） -->
+  <!-- 施設・ミニゲームモーダル -->
   <div id="modal-backdrop" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
@@ -146,35 +199,39 @@
     </div>
   </div>
 
-  <!-- ゲーム内スマートフォン UI -->
+  <!-- ゲーム内スマートフォン UI（9アプリ） -->
   <div id="phone-backdrop" class="modal-backdrop hidden">
     <div class="phone-shell">
       <div class="phone-status">
-        <span id="phone-clock">08:00</span>
-        <span id="phone-online-count">周辺 1人</span>
+        <span id="phone-clock">00:00</span>
+        <span id="phone-online-count">オンライン 1人</span>
         <button id="phone-close" class="close-x" type="button">×</button>
       </div>
 
-      <!-- ホーム画面 -->
       <div id="phone-home" class="phone-screen">
         <div class="phone-header-card">
-          <div id="phone-user-name" class="phone-uname">住民</div>
+          <div class="phone-uname-row">
+            <span id="phone-user-name" class="phone-uname">住民</span>
+            <span id="phone-user-title" class="title-chip">新米住民</span>
+          </div>
           <div class="phone-money-row">
             <span>現金 <strong id="phone-cash">¥0</strong></span>
             <span>口座 <strong id="phone-bank">¥0</strong></span>
           </div>
         </div>
         <div class="app-grid">
-          <button class="app-tile" data-app="wallet" type="button"><span>💳</span>財布・口座</button>
+          <button class="app-tile" data-app="wallet" type="button"><span>💳</span>銀行・送金</button>
+          <button class="app-tile" data-app="stocks" type="button"><span>📈</span>証券・株</button>
+          <button class="app-tile" data-app="garage" type="button"><span>🚗</span>ガレージ</button>
+          <button class="app-tile" data-app="jobs" type="button"><span>💼</span>職・物件</button>
           <button class="app-tile" data-app="bag" type="button"><span>🎒</span>もちもの</button>
+          <button class="app-tile" data-app="map" type="button"><span>🗺️</span>ナビマップ</button>
           <button class="app-tile" data-app="chat" type="button"><span>💬</span>チャット</button>
           <button class="app-tile" data-app="camera" type="button"><span>📷</span>カメラ</button>
-          <button class="app-tile" data-app="map" type="button"><span>🗺️</span>マップ</button>
           <button class="app-tile" data-app="settings" type="button"><span>⚙️</span>設定</button>
         </div>
       </div>
 
-      <!-- アプリ詳細画面 -->
       <div id="phone-app-view" class="phone-screen hidden">
         <div class="app-nav">
           <button id="phone-back" class="btn small" type="button">← ホーム</button>
@@ -185,7 +242,7 @@
     </div>
   </div>
 
-  <!-- 2段階データリセット確認モーダル -->
+  <!-- 2段階データリセットモーダル -->
   <div id="reset-modal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
@@ -194,7 +251,7 @@
       </div>
       <div class="modal-body">
         <p class="warn-text">
-          アカウント自体は残りますが、所持金・口座残高・持ち物・収支履歴・家具の位置・現在地がすべて初期状態に戻ります。元には戻せません。
+          アカウント自体は残りますが、所持金・口座・株・車両・不動産・持ち物・家具配置がすべて初期状態に戻ります。元には戻せません。
         </p>
         <p>実行するには下に <strong>リセット</strong> と入力してください。</p>
         <input id="reset-confirm-input" type="text" placeholder="リセット" />
@@ -206,6 +263,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/app.js?v=20261214151220"></script>
 </body>
 </html>

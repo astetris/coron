@@ -1,13 +1,13 @@
 {
   "name": "コロン",
   "short_name": "コロン",
-  "description": "ごく普通の現代日本の日常を過ごすオンライン生活シミュレーター",
+  "description": "リアルタイム現代日本・オープンワールド生活シミュレーター",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#121417",
-  "theme_color": "#1c2026",
+  "background_color": "#0b0e14",
+  "theme_color": "#0f141e",
   "icons": [
     {
       "src": "./icon.svg",
