@@ -1,4 +1,4 @@
-const CACHE_NAME = "coron-v2-20261214151220";
+const CACHE_NAME = "coron-v2-20261214153334";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg", "./css/style.css"];
 
 self.addEventListener("install", (e) => {

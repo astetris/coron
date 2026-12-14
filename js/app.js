@@ -1186,36 +1186,43 @@ function drawCityMiniMap() {
   if (!c) return;
   const ctx = c.getContext("2d");
   const W = c.width;
-  const toM = (v) => ((v + 110) / 220) * W;
+  const toM = (v) => ((v + 400) / 800) * W;
 
   ctx.fillStyle = "#111827";
   ctx.fillRect(0, 0, W, W);
-  // 幹線道路と環状道路
+
+  // 幅50mの大河
+  ctx.fillStyle = "#0e4f6e";
+  ctx.fillRect(0, toM(155), W, (50 / 800) * W);
+
+  // 幹線道路と2重環状バイパス
   ctx.fillStyle = "#334155";
-  ctx.fillRect(0, toM(-7), W, (14 / 220) * W);
-  ctx.fillRect(toM(-7), 0, (14 / 220) * W, W);
+  ctx.fillRect(0, toM(-7.5), W, (15 / 800) * W);
+  ctx.fillRect(toM(-7.5), 0, (15 / 800) * W, W);
   ctx.strokeStyle = "#334155";
-  ctx.lineWidth = (11 / 220) * W;
-  ctx.strokeRect(toM(-76), toM(-76), (152 / 220) * W, (152 / 220) * W);
+  ctx.lineWidth = Math.max(3, (11 / 800) * W);
+  ctx.strokeRect(toM(-78), toM(-78), (156 / 800) * W, (156 / 800) * W);
+  ctx.lineWidth = Math.max(4, (14 / 800) * W);
+  ctx.strokeRect(toM(-240), toM(-240), (480 / 800) * W, (480 / 800) * W);
 
   // スポット
   for (const s of CITY_SPOTS) {
     ctx.fillStyle = s.color;
     ctx.beginPath();
-    ctx.arc(toM(s.x), toM(s.z), 4, 0, Math.PI * 2);
+    ctx.arc(toM(s.x), toM(s.z), 3.6, 0, Math.PI * 2);
     ctx.fill();
   }
   // 他プレイヤー
   ctx.fillStyle = "#4ade80";
   for (const r of remoteList) {
     ctx.beginPath();
-    ctx.arc(toM(r.position?.x || 0), toM(r.position?.z || 0), 4.5, 0, Math.PI * 2);
+    ctx.arc(toM(r.position?.x || 0), toM(r.position?.z || 0), 4.2, 0, Math.PI * 2);
     ctx.fill();
   }
   // 自分
   ctx.fillStyle = "#ffffff";
   ctx.beginPath();
-  ctx.arc(toM(playerMesh.position.x), toM(playerMesh.position.z), 5.5, 0, Math.PI * 2);
+  ctx.arc(toM(playerMesh.position.x), toM(playerMesh.position.z), 5.0, 0, Math.PI * 2);
   ctx.fill();
 }
 
