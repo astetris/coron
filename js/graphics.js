@@ -885,6 +885,7 @@ export class GraphicsEngine {
     this.currentDist = 4.6;
     this.raycaster = new THREE.Raycaster();
     this.cameraObstacles = [];
+    this.extraCameraRaycast = null;
 
     this.nightLights = [];
     this.nightEmissives = [];
@@ -1300,6 +1301,10 @@ export class GraphicsEngine {
       }
     }
 
+    if (this.extraCameraRaycast) {
+      const dHit = this.extraCameraRaycast(pivot, offsetDir, safeDist);
+      if (dHit < safeDist) safeDist = dHit;
+    }
     const lerpSpeed = safeDist < this.currentDist ? 18 : 6.5;
     this.currentDist += (safeDist - this.currentDist) * Math.min(1, dt * lerpSpeed);
     if (!isDriving) targetMesh.visible = this.currentDist > 0.62;

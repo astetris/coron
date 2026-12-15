@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { populateDenseCity } from "./dense_city.js";
 import { TextureLab, createHighQualityAvatar, animateAvatar } from "./graphics.js";
 
 export const WORLD_HALF = 1200; // 2,400m x 2,400m（面積 576万㎡ = v2.0比 119倍！）
@@ -65,6 +66,7 @@ export class CityWorld {
     this.buildNPCs();
     this.buildAICars();
     this.buildDestinationBeacon();
+    this.denseCity = populateDenseCity(this, gfx);
   }
 
   addBox(w, h, d, x, y, z, color, opts = {}) {
@@ -963,6 +965,7 @@ export class CityWorld {
   }
 
   collidesAt(x, z, r = 0.36, y = 0) {
+    if (this.denseCity && this.denseCity.collidesAt(x, z, r, y)) return true;
     for (const c of this.colliders) {
       if (c.tag === "aptDoor" && this.doorOpen) continue;
       if (y + 1.6 < c.minY || y > c.maxY) continue;
