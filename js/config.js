@@ -1,4 +1,4 @@
-export const APP_VERSION = "3.0.0";
+export const APP_VERSION = "4.0.0";
 export const BUILD_TAG = "20261214233407";
 export const ADMIN_PASSCODE = "coron2026";
 export const AREA_ID = "city_main_01";

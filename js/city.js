@@ -1,5 +1,8 @@
 import * as THREE from "three";
 import { populateDenseCity } from "./dense_city.js";
+import { buildJapaneseBiomesAndExtraShops } from "./biomes_extra.js";
+import { buildRailwaySystem } from "./railway.js";
+import { buildDetailedRoadsAndOverpasses } from "./roads_detail.js";
 import { TextureLab, createHighQualityAvatar, animateAvatar } from "./graphics.js";
 
 export const WORLD_HALF = 1200; // 2,400m x 2,400m（面積 576万㎡ = v2.0比 119倍！）
@@ -23,6 +26,17 @@ export const CITY_SPOTS = [
   { id: "bay_bridge", name: "南・レインボー大橋", x: 0, z: 610, color: "#f472b6" },
   { id: "ferris", name: "臨海副都心・大観覧車", x: 85, z: 910, color: "#c084fc" },
   { id: "suburb", name: "西・広大な住宅街＆大公園", x: -560, z: -24, color: "#4ade80" },
+  { id: "station_central", name: "🚆 コロン中央駅ビル", x: 46, z: -172, color: "#38bdf8" },
+  { id: "overpass_1", name: "🚶 都心大通り歩道橋", x: 52, z: -12, color: "#93c5fd" },
+  { id: "arcade", name: "🕹️ NEON ARCADE", x: 56, z: 38, color: "#f472b6" },
+  { id: "denki", name: "💻 CORON DENKI", x: -56, z: 38, color: "#60a5fa" },
+  { id: "sushi", name: "🍣 駅前・港寿司 龍", x: -28, z: -145, color: "#f59e0b" },
+  { id: "gas", name: "⛽ 24hガソリンスタンド", x: 135, z: -10, color: "#ef4444" },
+  { id: "harbor", name: "⚓ 港・コンテナ埠頭＆市場", x: 255, z: 425, color: "#0ea5e9" },
+  { id: "beach", name: "🏖️ 浜辺・サンセットビーチ", x: -268, z: 452, color: "#fbbf24" },
+  { id: "crossing_rural", name: "🚧 稲穂踏切＆無人駅", x: -820, z: -186, color: "#facc15" },
+  { id: "shrine", name: "⛩️ 田んぼ＆稲穂神社", x: -680, z: -392, color: "#dc2626" },
+  { id: "michinoeki", name: "🌾 道の駅 みのり直売所", x: -592, z: -504, color: "#84cc16" },
   { id: "night_pa", name: "北・標高24m 夜景展望PA", x: 0, z: -985, color: "#f43f5e" },
 ];
 
@@ -66,6 +80,9 @@ export class CityWorld {
     this.buildNPCs();
     this.buildAICars();
     this.buildDestinationBeacon();
+    this.roadsDetail = buildDetailedRoadsAndOverpasses(this, gfx);
+    this.railway = buildRailwaySystem(this, gfx, sound);
+    this.biomesExtra = buildJapaneseBiomesAndExtraShops(this, gfx);
     this.denseCity = populateDenseCity(this, gfx);
   }
 
@@ -213,6 +230,8 @@ export class CityWorld {
       if (onEW || onNS) h = Math.max(h, 11);
     }
 
+    if (this.roadsDetail) h = Math.max(h, this.roadsDetail.getGroundHeight(x, z, curY));
+    if (this.railway) h = Math.max(h, this.railway.getGroundHeight(x, z, curY));
     return h;
   }
 
@@ -627,7 +646,7 @@ export class CityWorld {
       [-118, -42, 22, 50, 22, "office", "#60a5fa"],
       [-118, 42, 22, 42, 22, "modern", "#34d399"],
       // ランドマーク超高層ツインタワー（118m級）
-      [0, -124, 34, 118, 24, "cyber", "#38bdf8"],
+      [-34, -124, 28, 118, 22, "cyber", "#38bdf8"],
       [56, -124, 26, 86, 22, "glass", "#f472b6"],
       [-56, -124, 26, 78, 22, "glass", "#a78bfa"],
       [155, -140, 28, 74, 24, "office", "#38bdf8"],
@@ -712,7 +731,9 @@ export class CityWorld {
     this.scene.add(sea);
 
     // 海への落下防止（橋 x=-12..12 以外）
-    this.colliders.push({ minX: -1190, maxX: -13, minZ: 518, maxZ: 702, minY: 0, maxY: 20 });
+    this.colliders.push({ minX: -1190, maxX: -324, minZ: 522, maxZ: 702, minY: 0, maxY: 20 });
+    this.colliders.push({ minX: -316, maxX: -13, minZ: 522, maxZ: 702, minY: 0, maxY: 20 });
+    this.colliders.push({ minX: -324, maxX: -316, minZ: 572, maxZ: 702, minY: 0, maxY: 20 });
     this.colliders.push({ minX: 13, maxX: 1190, minZ: 518, maxZ: 702, minY: 0, maxY: 20 });
 
     // 巨大レインボーブリッジ（z = 460..760、中央高さ14m、主塔高さ62m）
@@ -994,6 +1015,10 @@ export class CityWorld {
     }
     if (pos.x >= -39 && pos.x <= -29 && pos.z >= -31 && pos.z <= -21) return "自宅マンション 101号室";
     if (pos.x >= 17 && pos.x <= 33 && pos.z >= -32 && pos.z <= -20) return "CORON MART 店内";
+    if (pos.x >= 10 && pos.x <= 82 && pos.z >= -222 && pos.z <= -160) return "コロン中央駅ビル";
+    if (pos.x <= -395 && pos.z <= -245) return "北西・田んぼ＆稲穂の里（田舎）";
+    if (pos.x >= 120 && pos.z >= 415 && pos.z <= 550) return "南東・港＆コンテナ埠頭";
+    if (pos.x <= -80 && pos.z >= 435 && pos.z <= 575) return "南西・サンセットビーチ（浜辺）";
     if (pos.z <= -880) return "北・標高24m 夜景展望PA";
     if (pos.z >= 480 && pos.z <= 740) return "南・レインボー大橋";
     if (pos.z > 740) return "臨海副都心・大観覧車エリア";
@@ -1013,6 +1038,8 @@ export class CityWorld {
 
     // 巨大観覧車をゆっくり回転
     if (this.ferrisWheel) this.ferrisWheel.rotation.z += dt * 0.08;
+    if (this.railway) this.railway.update(dt, playerPos);
+    if (this.biomesExtra) this.biomesExtra.update(dt);
 
     this.signalTimer += dt;
     const phaseDurs = [12, 2.5, 12, 2.5];

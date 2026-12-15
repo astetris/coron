@@ -1202,9 +1202,19 @@ function drawCityMiniMap() {
   ctx.fillStyle = "#0d1422";
   ctx.fillRect(0, 0, W, W);
 
-  // 東京湾（南）
+  // 北西・田んぼ＆田舎エリア（緑）
+  ctx.fillStyle = "#1f4d35";
+  ctx.fillRect(toM(-1120), toM(-1060), (720 / 2400) * W, (800 / 2400) * W);
+
+  // 南・東京湾（海）
   ctx.fillStyle = "#0c4a6e";
   ctx.fillRect(0, toM(518), W, (185 / 2400) * W);
+
+  // 南西・浜辺（砂色） & 南東・港埠頭（グレー）
+  ctx.fillStyle = "#b5955a";
+  ctx.fillRect(toM(-960), toM(445), (880 / 2400) * W, (75 / 2400) * W);
+  ctx.fillStyle = "#475569";
+  ctx.fillRect(toM(130), toM(415), (820 / 2400) * W, (105 / 2400) * W);
 
   // 北の高台PA
   ctx.fillStyle = "#1e293b";
@@ -1214,21 +1224,28 @@ function drawCityMiniMap() {
   ctx.fillStyle = "#334155";
   ctx.fillRect(0, toM(-8), W, Math.max(3, (16 / 2400) * W));
   ctx.fillRect(toM(-8), 0, Math.max(3, (16 / 2400) * W), W);
+  ctx.fillRect(toM(-844), toM(-1010), 2, (1460 / 2400) * W);
 
-  // 首都高スカイウェイ（シアン色でハイライト）
+  // 首都高スカイウェイ（シアン）
   ctx.strokeStyle = "#38bdf8";
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 2.2;
   ctx.strokeRect(toM(-360), toM(-360), (720 / 2400) * W, (720 / 2400) * W);
 
-  // 第2環状
-  ctx.strokeStyle = "#475569";
-  ctx.lineWidth = 1.6;
-  ctx.strokeRect(toM(-240), toM(-240), (480 / 2400) * W, (480 / 2400) * W);
+  // 東西鉄道ライン（白黒破線）
+  ctx.save();
+  ctx.strokeStyle = "#f8fafc";
+  ctx.lineWidth = 2.2;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(toM(-1140), toM(-202));
+  ctx.lineTo(toM(1140), toM(-202));
+  ctx.stroke();
+  ctx.restore();
 
   for (const s of CITY_SPOTS) {
     ctx.fillStyle = s.color;
     ctx.beginPath();
-    ctx.arc(toM(s.x), toM(s.z), 3.4, 0, Math.PI * 2);
+    ctx.arc(toM(s.x), toM(s.z), 3.3, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.fillStyle = "#4ade80";

@@ -25,6 +25,31 @@ export const SHOP_ITEMS = {
     { id: "shoyu", name: "特製中華そば", price: 860, category: "food", hunger: 78, mood: 28, msg: "昔ながらの醤油ダレが沁みる。" },
     { id: "gyoza", name: "羽根つき焼き餃子", price: 450, category: "food", hunger: 42, mood: 20, msg: "パリパリの皮から肉汁があふれる。" },
   ],
+  sushi: [
+    { id: "otoro", name: "特上本マグロ大トロ貫", price: 680, category: "food", hunger: 32, mood: 38, msg: "口の中でとろける極上の脂！" },
+    { id: "sushi_set", name: "駅前特選にぎり10貫", price: 1680, category: "food", hunger: 88, mood: 45, msg: "職人握りの寿司で贅沢ディナー！" },
+    { id: "miso_crab", name: "カニ汁", price: 380, category: "drink", hunger: 18, mood: 22, msg: "出汁が効いてホッとする。" },
+  ],
+  harbor: [
+    { id: "kaisendon", name: "港直送・特盛海鮮丼", price: 1480, category: "food", hunger: 92, mood: 48, msg: "海を眺めながら食べる新鮮な海鮮丼！" },
+    { id: "hotate", name: "炭火焼きホタテバター", price: 520, category: "food", hunger: 30, mood: 28, msg: "醤油バターの香ばしさがたまらない。" },
+    { id: "squid", name: "屋台のイカ焼き", price: 480, category: "food", hunger: 35, mood: 24, msg: "港町ならではの味！" },
+  ],
+  beach: [
+    { id: "kakigori", name: "ブルーハワイかき氷", price: 450, category: "drink", hunger: 12, mood: 35, msg: "波の音を聞きながらひんやり最高！" },
+    { id: "yakisoba", name: "海の家の鉄板焼きそば", price: 620, category: "food", hunger: 58, mood: 26, msg: "浜辺で食べる焼きそばは格別！" },
+    { id: "mango", name: "トロピカルマンゴージュース", price: 480, category: "drink", hunger: 10, mood: 32, msg: "リゾート気分満点！" },
+  ],
+  countryside: [
+    { id: "softcream", name: "搾りたて牧場ソフトクリーム", price: 420, category: "food", hunger: 18, mood: 40, msg: "濃厚なミルクが田園の風にぴったり！" },
+    { id: "kama_bento", name: "地元新米のわっぱ弁当", price: 780, category: "food", hunger: 82, mood: 34, msg: "ふっくら炊き立ての田舎米が絶品。" },
+    { id: "tomato", name: "朝採れ完熟トマト袋", price: 360, category: "food", hunger: 25, mood: 22, msg: "みずみずしくて甘い！" },
+  ],
+  electronics: [
+    { id: "headphone", name: "ハイレゾ・ワイヤレスヘッドホン", price: 24800, category: "drink", hunger: 0, mood: 65, msg: "お気に入りの音楽を最高音質で楽しんだ！" },
+    { id: "camera_pro", name: "フルサイズミラーレス一眼", price: 128000, category: "drink", hunger: 0, mood: 80, msg: "街や夜景の撮影がさらに楽しくなった！" },
+    { id: "energy_box", name: "ゲーミングエナジー6本セット", price: 1180, category: "drink", hunger: 15, mood: 45, msg: "集中力MAX！" },
+  ],
 };
 
 export const FURNITURE_CATALOG = [

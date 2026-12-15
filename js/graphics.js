@@ -112,6 +112,17 @@ export class SoundEngine {
   playDoor() { this.playTone(210, 0.11, "triangle", 0.045); this.playTone(165, 0.14, "triangle", 0.03, 0.08); }
   playCash() { this.playTone(987, 0.07, "sine", 0.05); this.playTone(1318, 0.14, "sine", 0.05, 0.07); }
   playHorn() { this.playTone(392, 0.22, "sawtooth", 0.04); this.playTone(493.88, 0.22, "sawtooth", 0.04); }
+  playCrossingBell(volScale = 1) {
+    if (!this.enabled || !this.ctx || volScale <= 0.04) return;
+    const v = 0.048 * Math.min(1, volScale);
+    this.playTone(712, 0.26, "sine", v, 0);
+    this.playTone(758, 0.26, "sine", v * 0.8, 0);
+    this.playTone(1424, 0.14, "triangle", v * 0.25, 0);
+  }
+  playTrainHorn() {
+    this.playTone(311, 0.45, "sawtooth", 0.032, 0);
+    this.playTone(392, 0.45, "sawtooth", 0.032, 0);
+  }
   playConbiniChime() {
     this.playTone(659.25, 0.18, "sine", 0.05, 0);
     this.playTone(523.25, 0.18, "sine", 0.05, 0.16);
